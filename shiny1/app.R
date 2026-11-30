@@ -10,7 +10,7 @@ install.packages("shinydashboard")
 library(shinydashboard)
 
 ui <- dashboardPage(
-  dashboardHeader(title = "Basic dashboard"),
+  dashboardHeader(title = "DIG.df Exploration"),
   dashboardSidebar(
     sidebarMenu(
       menuItem("Introduction", tabName = "dashboard", icon = icon("dashboard")),
