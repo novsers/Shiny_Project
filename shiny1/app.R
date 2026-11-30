@@ -7,29 +7,39 @@
 #    https://shiny.posit.co/
 #
 install.packages("shinydashboard")
+install.packages("shinythemes")
 library(shinydashboard)
+library(shinythemes)
 
-ui <- dashboardPage(
-  dashboardHeader(title = "DIG.df Exploration"),
-  dashboardSidebar(
-    sidebarMenu(
-      menuItem("Introduction", tabName = "dashboard", icon = icon("dashboard")),
-      menuItem("Univariate Analysis", tabName = "tab1", icon = icon("th")),
-      menuItem("Multivariate Analysis", tabName = "tab2", icon = icon("th"))
-    )
-  ),
-  dashboardBody(
-    # Boxes need to be put in a row (or column)
-    fluidRow(
-      box(plotOutput("plot1", height = 250)),
-       
-      box(
-        title = "Controls",
-        sliderInput("slider", "Number of observations:", 1, 100, 50)
+ui <- navbarPage("DIG.df Exploration", theme = shinytheme("flatly"),
+                   tabPanel("Tab1",
+                            sidebarLayout(
+                              sidebarPanel(
+                                menuItem("Introduction", tabName = "dashboard", icon = icon("dashboard")),
+                                menuItem("Univariate Analysis", tabName = "tab1", icon = icon("th")),
+                                menuItem("Multivariate Analysis", tabName = "tab2", icon = icon("th"))
+                                ),
+                              mainPanel(
+                                h2("Hello")
+      
       )
     )
+  ),
+
+  
+  tabPanel("Tab 2",
+           sidebarLayout(
+             sidebarPanel(
+               sliderInput("slider1", label = h3("Slider"), min = 0, 
+                           max = 100, value = 50)
+             ),
+             mainPanel(
+               h2("text tab2")
+             )
+           )
   )
-)
+  )
+
   
 server <- function(input, output) {
   
