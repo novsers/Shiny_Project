@@ -13,9 +13,9 @@ ui <- dashboardPage(
   dashboardHeader(title = "Basic dashboard"),
   dashboardSidebar(
     sidebarMenu(
-      menuItem("Dashboard", tabName = "dashboard", icon = icon("dashboard")),
-      menuItem("Tab 1", tabName = "tab1", icon = icon("th")),
-      menuItem("Tab 2", tabName = "tab2", icon = icon("th"))
+      menuItem("Introduction", tabName = "dashboard", icon = icon("dashboard")),
+      menuItem("Univariate Analysis", tabName = "tab1", icon = icon("th")),
+      menuItem("Multivariate Analysis", tabName = "tab2", icon = icon("th"))
     )
   ),
   dashboardBody(
@@ -32,13 +32,7 @@ ui <- dashboardPage(
 )
 
 server <- function(input, output) {
-  set.seed(122)
-  histdata <- rnorm(500)
   
-  output$plot1 <- renderPlot({
-    data <- histdata[seq_len(input$slider)]
-    hist(data)
-  })
 }
 
 shinyApp(ui, server)
