@@ -54,12 +54,12 @@ ui <- navbarPage("DIG.df Exploration", theme = shinytheme("flatly"),
                
              ),
              mainPanel(
-               h2("Statistics"),
+               h2("Summary Statistics"),
                tableOutput("uni_summary"),
                
                br(),
                
-               h3("Distribution"),
+               h3("Plot"),
                plotOutput("uni_plot", height = "400px")
              )
            )
@@ -80,6 +80,7 @@ ui <- navbarPage("DIG.df Exploration", theme = shinytheme("flatly"),
 
   
 server <- function(input, output) {
+  #tab 1 raw dataset
   output$dataset <- DT::renderDT({
     DT::datatable(
     DIG.df,
@@ -90,9 +91,8 @@ server <- function(input, output) {
     )
     )
   })
-  server <- function(input, output) {
-    
-    # Get selected variable
+
+    #tab 2 univariate analysis
     selected_variable <- reactive({
       
       req(input$uni_var)
@@ -102,7 +102,7 @@ server <- function(input, output) {
     })
     
     
-    # Descriptive statistics
+    #summary stats
     output$uni_summary <- renderTable({
       
       x <- selected_variable()
@@ -151,7 +151,7 @@ server <- function(input, output) {
     })
     
     
-    # Distribution plot
+    #plot
     output$uni_plot <- renderPlot({
       
       x <- selected_variable()
@@ -192,19 +192,14 @@ server <- function(input, output) {
             title = paste("Distribution of", input$uni_var),
             x = input$uni_var,
             y = "Frequency"
-          ) +
-          theme(
-            axis.text.x = element_text(
-              angle = 45,
-              hjust = 1
-            )
           )
+          
         
       }
       
     })
     
-  }}
+  }
 
 shinyApp(ui, server)
 
