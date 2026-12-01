@@ -12,6 +12,9 @@ install.packages("DT")
 library(shinydashboard)
 library(shinythemes)
 library(DT)
+library(ggplot2)
+library(shiny)
+
 DIG.df <- read.csv("DIG.csv")
 
 ui <- navbarPage("DIG.df Exploration", theme = shinytheme("flatly"),
@@ -39,26 +42,37 @@ ui <- navbarPage("DIG.df Exploration", theme = shinytheme("flatly"),
     ),
 
   
-  tabPanel("Tab 2",
+  tabPanel("Univariate Analysis",
            sidebarLayout(
              sidebarPanel(
-               sliderInput("slider1", label = h3("Slider"), min = 0, 
-                           max = 100, value = 50)
+               h3("Variable Selection"),
+               selectInput(
+                 "uni_var",
+                 "Choose a variable:",
+                 choices = names(DIG.df)
+               )
+               
              ),
              mainPanel(
-               h2("text tab2")
+               h2("Statistics"),
+               tableOutput("uni_summary"),
+               
+               br(),
+               
+               h3("Distribution"),
+               plotOutput("uni_plot", height = "400px")
              )
            )
   ),
   
-  tabPanel("Tab 3 ",
+  tabPanel("Multivariate Analysis",
            sidebarLayout(
              sidebarPanel(
                sliderInput("slider1", label = h3("Slider"), min = 0, 
                            max = 100, value = 50)
              ),
              mainPanel(
-               h2("text tab2")
+               h2("Multivariate Analysis")
              )
            )
   )
@@ -76,7 +90,121 @@ server <- function(input, output) {
     )
     )
   })
-}
+  server <- function(input, output) {
+    
+    # Get selected variable
+    selected_variable <- reactive({
+      
+      req(input$uni_var)
+      
+      DIG.df[[input$uni_var]]
+      
+    })
+    
+    
+    # Descriptive statistics
+    output$uni_summary <- renderTable({
+      
+      x <- selected_variable()
+      
+      if (is.numeric(x)) {
+        
+        data.frame(
+          Statistic = c(
+            "Observations",
+            "Missing Values",
+            "Mean",
+            "Median",
+            "Standard Deviation",
+            "Minimum",
+            "Maximum"
+          ),
+          
+          Value = c(
+            sum(!is.na(x)),
+            sum(is.na(x)),
+            mean(x, na.rm = TRUE),
+            median(x, na.rm = TRUE),
+            sd(x, na.rm = TRUE),
+            min(x, na.rm = TRUE),
+            max(x, na.rm = TRUE)
+          )
+        )
+        
+      } else {
+        
+        counts <- as.data.frame(
+          table(x, useNA = "ifany")
+        )
+        
+        names(counts) <- c("Category", "Frequency")
+        
+        counts$Percentage <- round(
+          100 * counts$Frequency / sum(counts$Frequency),
+          2
+        )
+        
+        counts
+        
+      }
+      
+    })
+    
+    
+    # Distribution plot
+    output$uni_plot <- renderPlot({
+      
+      x <- selected_variable()
+      
+      if (is.numeric(x)) {
+        
+        ggplot(
+          data.frame(value = x),
+          aes(x = value)
+        ) +
+          geom_histogram(
+            fill = "#18BC9C",
+            colour = "white",
+            bins = 30
+          ) +
+          theme_minimal() +
+          labs(
+            title = paste("Distribution of", input$uni_var),
+            x = input$uni_var,
+            y = "Frequency"
+          )
+        
+      } else {
+        
+        plot_data <- as.data.frame(
+          table(x, useNA = "ifany")
+        )
+        
+        names(plot_data) <- c("Category", "Frequency")
+        
+        ggplot(
+          plot_data,
+          aes(x = Category, y = Frequency)
+        ) +
+          geom_col(fill = "#18BC9C") +
+          theme_minimal() +
+          labs(
+            title = paste("Distribution of", input$uni_var),
+            x = input$uni_var,
+            y = "Frequency"
+          ) +
+          theme(
+            axis.text.x = element_text(
+              angle = 45,
+              hjust = 1
+            )
+          )
+        
+      }
+      
+    })
+    
+  }}
 
 shinyApp(ui, server)
 
