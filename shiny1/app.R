@@ -14,6 +14,7 @@ library(shinythemes)
 library(DT)
 library(ggplot2)
 library(shiny)
+library(plotly)
 
 DIG.df <- read.csv("DIG.csv")
 
@@ -96,7 +97,7 @@ ui <- navbarPage("DIG.df Exploration", theme = shinytheme("flatly"),
                br(),
                
                h3("Plot"),
-               plotOutput("multi_plot", height = "400px")
+               plotlyOutput("multi_plot", height = "450px")
              )
            )
   )
@@ -246,7 +247,8 @@ server <- function(input, output) {
     
     
     #multivariate plot
-    output$multi_plot <- renderPlot({
+    #multivariate plot
+    output$multi_plot <- renderPlotly({
       
       df_plot <- multi_data()
       
@@ -257,7 +259,7 @@ server <- function(input, output) {
       if (!x_cat && !y_cat) {
         
         if (has_grp) {
-          ggplot(
+          p <- ggplot(
             df_plot,
             aes(x = x, y = y, color = grp)
           ) +
@@ -271,7 +273,7 @@ server <- function(input, output) {
               color = input$multi_group
             )
         } else {
-          ggplot(
+          p <- ggplot(
             df_plot,
             aes(x = x, y = y)
           ) +
@@ -290,7 +292,7 @@ server <- function(input, output) {
         df_plot$x <- as.factor(df_plot$x)
         
         if (has_grp) {
-          ggplot(
+          p <- ggplot(
             df_plot,
             aes(x = x, y = y, fill = grp)
           ) +
@@ -303,7 +305,7 @@ server <- function(input, output) {
               fill = input$multi_group
             )
         } else {
-          ggplot(
+          p <- ggplot(
             df_plot,
             aes(x = x, y = y)
           ) +
@@ -321,7 +323,7 @@ server <- function(input, output) {
         df_plot$y <- as.factor(df_plot$y)
         
         if (has_grp) {
-          ggplot(
+          p <- ggplot(
             df_plot,
             aes(x = y, y = x, fill = grp)
           ) +
@@ -335,7 +337,7 @@ server <- function(input, output) {
               fill = input$multi_group
             )
         } else {
-          ggplot(
+          p <- ggplot(
             df_plot,
             aes(x = y, y = x)
           ) +
@@ -371,9 +373,9 @@ server <- function(input, output) {
           p <- p + facet_wrap(~ grp)
         }
         
-        p
-        
       }
+      
+      ggplotly(p)
       
     })
     
