@@ -15,10 +15,12 @@ library(DT)
 library(ggplot2)
 library(shiny)
 library(plotly)
+library(bslib)
+library(tools)
 
 DIG.df <- read.csv("DIG.csv")
 
-ui <- navbarPage("DIG.df Exploration", theme = shinytheme("flatly"),
+ui <- navbarPage("DIG.df Exploration", theme = bs_theme(preset = "flatly"),
                    tabPanel("Introduction",
                             sidebarLayout(
                               sidebarPanel(
@@ -55,13 +57,16 @@ ui <- navbarPage("DIG.df Exploration", theme = shinytheme("flatly"),
                
              ),
              mainPanel(
-               h2("Summary Statistics"),
-               tableOutput("uni_summary"),
+               
                
                br(),
                
-               h3("Plot"),
-               plotOutput("uni_plot", height = "400px")
+               
+               tabsetPanel(
+                 tabPanel("Summary Statistics", h2("Statistical Summary"),
+                          tableOutput("uni_summary")),
+                 tabPanel("Plot", h3("Plot"),
+                          plotOutput("uni_plot", height = "400px"),))
              )
            )
   ),
@@ -91,13 +96,15 @@ ui <- navbarPage("DIG.df Exploration", theme = shinytheme("flatly"),
                
              ),
              mainPanel(
-               h2("Statistical Summary"),
-               tableOutput("multi_summary"),
+               
                
                br(),
                
-               h3("Plot"),
-               plotlyOutput("multi_plot", height = "450px")
+               tabsetPanel(
+                            tabPanel("Summary Statistics", h2("Statistical Summary"),
+                                     tableOutput("multi_summary")),
+                            tabPanel("Plot", h3("Plot"),
+                                     plotlyOutput("multi_plot", height = "450px")))
              )
            )
   )
@@ -105,6 +112,8 @@ ui <- navbarPage("DIG.df Exploration", theme = shinytheme("flatly"),
 
   
 server <- function(input, output) {
+  bs_themer()
+  
   #tab 1 raw dataset
   output$dataset <- DT::renderDT({
     DT::datatable(
@@ -125,6 +134,8 @@ server <- function(input, output) {
       DIG.df[[input$uni_var]]
       
     })
+  
+    
     #tab 3 multivariate analysis
     multi_data <- reactive({
       
@@ -246,7 +257,6 @@ server <- function(input, output) {
     })
     
     
-    #multivariate plot
     #multivariate plot
     output$multi_plot <- renderPlotly({
       
