@@ -95,10 +95,11 @@ ui <- navbarPage("DIG.df Exploration", theme = bs_theme(preset = "flatly"),
            sidebarLayout(
              sidebarPanel(
                h3("Variable Selection"),
+               # Tab 2
                selectInput(
                  "uni_var",
                  "Choose a variable:",
-                 choices = names(DIG.df)
+                 choices = setdiff(names(DIG.df), "ID")
                )
                
              ),
@@ -112,7 +113,7 @@ ui <- navbarPage("DIG.df Exploration", theme = bs_theme(preset = "flatly"),
                  tabPanel("Summary Statistics", h2("Statistical Summary"),
                           tableOutput("uni_summary")),
                  tabPanel("Plot", h3("Plot"),
-                          plotOutput("uni_plot", height = "400px"),))
+                          plotlyOutput("uni_plot", height = "400px"),))
              )
            )
   ),
@@ -124,13 +125,13 @@ ui <- navbarPage("DIG.df Exploration", theme = bs_theme(preset = "flatly"),
                selectInput(
                  "multi_x",
                  "Choose X variable:",
-                 choices = names(DIG.df),
+                 choices = setdiff(names(DIG.df), "ID"),
                  selected = "AGE"
                ),
                selectInput(
                  "multi_y",
                  "Choose Y variable:",
-                 choices = names(DIG.df),
+                 choices = setdiff(names(DIG.df), "ID"),
                  selected = "EJF_PER"
                ),
                selectInput(
@@ -304,188 +305,193 @@ server <- function(input, output) {
     
     #multivariate plot
     output$multi_plot <- renderPlotly({
-      
       df_plot <- multi_data()
+      req(nrow(df_plot) > 0)
       
-      x_cat <- length(unique(df_plot$x)) <= 10
-      y_cat <- length(unique(df_plot$y)) <= 10
+      is_cat <- function(v) is.factor(v) || is.character(v) || length(unique(v)) <= 10
+      x_cat <- is_cat(df_plot$x)
+      y_cat <- is_cat(df_plot$y)
       has_grp <- !is.null(df_plot$grp)
       
       if (!x_cat && !y_cat) {
-        
         if (has_grp) {
-          p <- ggplot(
+          p <- plot_ly(
             df_plot,
-            aes(x = x, y = y, color = grp)
-          ) +
-            geom_point(alpha = 0.5) +
-            geom_smooth(method = "lm", se = FALSE) +
-            theme_minimal() +
-            labs(
-              title = paste(input$multi_y, "vs", input$multi_x),
-              x = input$multi_x,
-              y = input$multi_y,
-              color = input$multi_group
-            )
+            x = ~x,
+            y = ~y,
+            color = ~grp,
+            type = "scatter",
+            mode = "markers",
+            marker = list(opacity = 0.5)
+          )
+          
+          for (lvl in levels(df_plot$grp)) {
+            sub_df <- df_plot[df_plot$grp == lvl, ]
+            if (nrow(sub_df) >= 2 && length(unique(sub_df$x)) >= 2) {
+              fit <- lm(y ~ x, data = sub_df)
+              x_rng <- range(sub_df$x)
+              y_hat <- predict(fit, newdata = data.frame(x = x_rng))
+              p <- p %>% add_lines(
+                x = x_rng,
+                y = y_hat,
+                name = paste(lvl, "(fit)"),
+                inherit = FALSE
+              )
+            }
+          }
+          
+          p %>% layout(
+            title = paste(input$multi_y, "vs", input$multi_x),
+            xaxis = list(title = input$multi_x),
+            yaxis = list(title = input$multi_y),
+            legend = list(title = list(text = input$multi_group))
+          )
         } else {
-          p <- ggplot(
+          fit <- lm(y ~ x, data = df_plot)
+          x_rng <- range(df_plot$x)
+          y_hat <- predict(fit, newdata = data.frame(x = x_rng))
+          
+          plot_ly(
             df_plot,
-            aes(x = x, y = y)
-          ) +
-            geom_point(color = "#18BC9C", alpha = 0.5) +
-            geom_smooth(method = "lm", color = "black", se = FALSE) +
-            theme_minimal() +
-            labs(
+            x = ~x,
+            y = ~y,
+            type = "scatter",
+            mode = "markers",
+            name = "Data",
+            marker = list(color = "#18BC9C", opacity = 0.5)
+          ) %>%
+            add_lines(
+              x = x_rng,
+              y = y_hat,
+              name = "Linear Fit",
+              line = list(color = "black"),
+              inherit = FALSE
+            ) %>%
+            layout(
               title = paste(input$multi_y, "vs", input$multi_x),
-              x = input$multi_x,
-              y = input$multi_y
+              xaxis = list(title = input$multi_x),
+              yaxis = list(title = input$multi_y)
             )
         }
         
       } else if (x_cat && !y_cat) {
-        
         df_plot$x <- as.factor(df_plot$x)
         
         if (has_grp) {
-          p <- ggplot(
+          plot_ly(
             df_plot,
-            aes(x = x, y = y, fill = grp)
-          ) +
-            geom_boxplot(alpha = 0.75) +
-            theme_minimal() +
-            labs(
+            x = ~x,
+            y = ~y,
+            color = ~grp,
+            type = "box"
+          ) %>%
+            layout(
+              boxmode = "group",
               title = paste(input$multi_y, "by", input$multi_x),
-              x = input$multi_x,
-              y = input$multi_y,
-              fill = input$multi_group
+              xaxis = list(title = input$multi_x),
+              yaxis = list(title = input$multi_y),
+              legend = list(title = list(text = input$multi_group))
             )
         } else {
-          p <- ggplot(
+          plot_ly(
             df_plot,
-            aes(x = x, y = y)
-          ) +
-            geom_boxplot(fill = "#18BC9C", alpha = 0.75) +
-            theme_minimal() +
-            labs(
+            x = ~x,
+            y = ~y,
+            type = "box",
+            fillcolor = "#18BC9C",
+            line = list(color = "#128F76")
+          ) %>%
+            layout(
               title = paste(input$multi_y, "by", input$multi_x),
-              x = input$multi_x,
-              y = input$multi_y
+              xaxis = list(title = input$multi_x),
+              yaxis = list(title = input$multi_y)
             )
         }
         
       } else if (!x_cat && y_cat) {
-        
         df_plot$y <- as.factor(df_plot$y)
         
         if (has_grp) {
-          p <- ggplot(
+          plot_ly(
             df_plot,
-            aes(x = y, y = x, fill = grp)
-          ) +
-            geom_boxplot(alpha = 0.75) +
-            coord_flip() +
-            theme_minimal() +
-            labs(
+            x = ~x,
+            y = ~y,
+            color = ~grp,
+            type = "box",
+            orientation = "h"
+          ) %>%
+            layout(
+              boxmode = "group",
               title = paste(input$multi_x, "by", input$multi_y),
-              x = input$multi_y,
-              y = input$multi_x,
-              fill = input$multi_group
+              xaxis = list(title = input$multi_x),
+              yaxis = list(title = input$multi_y),
+              legend = list(title = list(text = input$multi_group))
             )
         } else {
-          p <- ggplot(
+          plot_ly(
             df_plot,
-            aes(x = y, y = x)
-          ) +
-            geom_boxplot(fill = "#18BC9C", alpha = 0.75) +
-            coord_flip() +
-            theme_minimal() +
-            labs(
+            x = ~x,
+            y = ~y,
+            type = "box",
+            orientation = "h",
+            fillcolor = "#18BC9C",
+            line = list(color = "#128F76")
+          ) %>%
+            layout(
               title = paste(input$multi_x, "by", input$multi_y),
-              x = input$multi_y,
-              y = input$multi_x
+              xaxis = list(title = input$multi_x),
+              yaxis = list(title = input$multi_y)
             )
         }
         
       } else {
-        
         df_plot$x <- as.factor(df_plot$x)
         df_plot$y <- as.factor(df_plot$y)
         
-        p <- ggplot(
-          df_plot,
-          aes(x = x, fill = y)
-        ) +
-          geom_bar(position = "fill") +
-          theme_minimal() +
-          labs(
-            title = paste("Proportion of", input$multi_y, "by", input$multi_x),
-            x = input$multi_x,
-            y = "Proportion",
-            fill = input$multi_y
-          )
+        make_prop_bar <- function(d, show_leg = TRUE, subtitle = NULL) {
+          tab <- as.data.frame(prop.table(table(x = d$x, y = d$y), margin = 1))
+          names(tab) <- c("x", "y", "prop")
+          tab$prop[is.nan(tab$prop)] <- 0
+          
+          p <- plot_ly(
+            tab,
+            x = ~x,
+            y = ~prop,
+            color = ~y,
+            type = "bar",
+            showlegend = show_leg
+          ) %>%
+            layout(
+              barmode = "stack",
+              xaxis = list(title = if (is.null(subtitle)) input$multi_x else paste0(input$multi_x, " (", subtitle, ")")),
+              yaxis = list(title = "Proportion", tickformat = ".0%")
+            )
+          p
+        }
         
         if (has_grp && input$multi_group != input$multi_x && input$multi_group != input$multi_y) {
-          p <- p + facet_wrap(~ grp)
+          lvls <- levels(df_plot$grp)
+          plots <- lapply(seq_along(lvls), function(i) {
+            sub_df <- df_plot[df_plot$grp == lvls[i], ]
+            make_prop_bar(sub_df, show_leg = (i == 1), subtitle = lvls[i])
+          })
+          
+          subplot(plots, shareY = TRUE, titleX = TRUE) %>%
+            layout(
+              title = paste("Proportion of", input$multi_y, "by", input$multi_x, "faceted by", input$multi_group),
+              legend = list(title = list(text = input$multi_y))
+            )
+        } else {
+          make_prop_bar(df_plot) %>%
+            layout(
+              title = paste("Proportion of", input$multi_y, "by", input$multi_x),
+              legend = list(title = list(text = input$multi_y))
+            )
         }
-        
       }
-      
-      ggplotly(p)
-      
     })
     
-    output$multi_stats <- renderTable({
-      df_stat <- multi_data()
-      x_cat <- is_categorical(df_stat$x)
-      y_cat <- is_categorical(df_stat$y)
-      
-      # Numeric vs Numeric: Correlation & Linear Model
-      if (!x_cat && !y_cat) {
-        ct <- cor.test(df_stat$x, df_stat$y, method = "pearson")
-        sp <- suppressWarnings(cor.test(df_stat$x, df_stat$y, method = "spearman"))
-        lm_fit <- summary(lm(y ~ x, data = df_stat))
-        
-        data.frame(
-          Metric = c("Complete Observations", "Pearson r", "Pearson p-value", "Spearman rho", "Linear Model R-squared"),
-          Value = c(
-            nrow(df_stat),
-            round(ct$estimate, 4),
-            signif(ct$p.value, 4),
-            round(sp$estimate, 4),
-            round(lm_fit$r.squared, 4)
-          )
-        )
-        
-        # Categorical vs Numeric: t-test or ANOVA
-      } else if (xor(x_cat, y_cat)) {
-        cat_vec <- if (x_cat) as.factor(df_stat$x) else as.factor(df_stat$y)
-        num_vec <- if (x_cat) df_stat$y else df_stat$x
-        
-        if (nlevels(cat_vec) == 2) {
-          tt <- t.test(num_vec ~ cat_vec)
-          data.frame(
-            Metric = c("Test", "Complete Observations", "t-statistic", "p-value"),
-            Value = c("Welch Two-Sample t-test", nrow(df_stat), round(tt$statistic, 4), signif(tt$p.value, 4))
-          )
-        } else {
-          aov_res <- summary(aov(num_vec ~ cat_vec))[[1]]
-          data.frame(
-            Metric = c("Test", "Complete Observations", "F-statistic", "p-value"),
-            Value = c("One-Way ANOVA", nrow(df_stat), round(aov_res$`F value`[1], 4), signif(aov_res$`Pr(>F)`[1], 4))
-          )
-        }
-        
-        # Categorical vs Categorical: Chi-squared test
-      } else {
-        tbl <- table(df_stat$x, df_stat$y)
-        chi <- suppressWarnings(chisq.test(tbl))
-        
-        data.frame(
-          Metric = c("Test", "Complete Observations", "Chi-Squared Statistic", "Degrees of Freedom", "p-value"),
-          Value = c("Pearson's Chi-Squared", nrow(df_stat), round(chi$statistic, 4), chi$parameter, signif(chi$p.value, 4))
-        )
-      }
-    })
+    
     
     #summary stats
     output$uni_summary <- renderTable({
@@ -537,51 +543,59 @@ server <- function(input, output) {
     
     
     #plot
-    output$uni_plot <- renderPlot({
-      
+    output$uni_plot <- renderPlotly({
       x <- selected_variable()
       
       if (is.numeric(x)) {
+        x_clean <- x[!is.na(x)]
         
-        ggplot(
-          data.frame(value = x),
-          aes(x = value)
-        ) +
-          geom_histogram(
-            fill = "#18BC9C",
-            colour = "white",
-            bins = 30
-          ) +
-          theme_minimal() +
-          labs(
+        plot_ly(
+          x = ~x_clean,
+          type = "histogram",
+          nbinsx = 30,
+          marker = list(
+            color = "#18BC9C",
+            line = list(color = "white", width = 1)
+          ),
+          hovertemplate = paste0(
+            input$uni_var, ": %{x}<br>",
+            "Frequency: %{y}<extra></extra>"
+          )
+        ) %>%
+          layout(
             title = paste("Distribution of", input$uni_var),
-            x = input$uni_var,
-            y = "Frequency"
+            xaxis = list(title = input$uni_var),
+            yaxis = list(title = "Frequency")
           )
         
       } else {
-        
-        plot_data <- as.data.frame(
-          table(x, useNA = "ifany")
-        )
-        
+        plot_data <- as.data.frame(table(x, useNA = "ifany"))
         names(plot_data) <- c("Category", "Frequency")
+        plot_data$Category <- ifelse(
+          is.na(plot_data$Category),
+          "Missing",
+          as.character(plot_data$Category)
+        )
+        plot_data$Percentage <- round(100 * plot_data$Frequency / sum(plot_data$Frequency), 2)
         
-        ggplot(
+        plot_ly(
           plot_data,
-          aes(x = Category, y = Frequency)
-        ) +
-          geom_col(fill = "#18BC9C") +
-          theme_minimal() +
-          labs(
-            title = paste("Distribution of", input$uni_var),
-            x = input$uni_var,
-            y = "Frequency"
+          x = ~Category,
+          y = ~Frequency,
+          type = "bar",
+          marker = list(color = "#18BC9C"),
+          customdata = ~Percentage,
+          hovertemplate = paste0(
+            "Category: %{x}<br>",
+            "Frequency: %{y} (%{customdata}%)<extra></extra>"
           )
-          
-        
+        ) %>%
+          layout(
+            title = paste("Distribution of", input$uni_var),
+            xaxis = list(title = input$uni_var),
+            yaxis = list(title = "Frequency")
+          )
       }
-      
     })
     
   }
