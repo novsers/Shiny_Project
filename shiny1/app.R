@@ -19,6 +19,52 @@ library(bslib)
 library(tools)
 
 DIG.df <- read.csv("DIG.csv")
+DIG.df$ID <- as.character(DIG.df$ID)
+
+DIG.df$SEX <- factor(DIG.df$SEX,
+                     levels = c(1, 2),
+                     labels = c("Male", "Female"))
+
+DIG.df$TRTMT <- factor(DIG.df$TRTMT,
+                       levels = c(0, 1),
+                       labels = c("Placebo", "Treatment"))
+
+DIG.df$HYPERTEN <- factor(DIG.df$HYPERTEN,
+                          levels = c(0, 1),
+                          labels = c("No History", "History"))
+
+DIG.df$CVD <- factor(DIG.df$CVD,
+                     levels = c(0, 1),
+                     labels = c("No CVD Visits", "CVD Visit(s)"))
+
+DIG.df$WHF <- factor(DIG.df$WHF,
+                     levels = c(0, 1),
+                     labels = c("No WHF Visits", "WHF Visit(s)"))
+
+DIG.df$DIG <- factor(DIG.df$DIG,
+                     levels = c(0, 1),
+                     labels = c("No DIG Visits", "DIG Visit(s)"))
+
+DIG.df$HOSP <- factor(DIG.df$HOSP,
+                      levels = c(0, 1),
+                      labels = c("No HOSP Visits", "HOSP Visit(s)"))
+
+DIG.df$DEATH <- factor(DIG.df$DEATH,
+                       levels = c(0, 1),
+                       labels = c("Alive", "Deceased"))
+
+DIG.df$RACE <- factor(DIG.df$RACE,
+                     levels = c(1, 2),
+                     labels = c("White", "Non-white"))
+
+DIG.df$DIABETES <- factor(DIG.df$DIABETES,
+                      levels = c(0, 1),
+                      labels = c("No History", "History"))
+
+DIG.df$FUNCTCLS <- factor(DIG.df$FUNCTCLS,
+                      levels = c(1, 2, 3, 4),
+                      labels = c("Class 1", "Class 2", "Class 3", "Class 4"))
+
 
 ui <- navbarPage("DIG.df Exploration", theme = bs_theme(preset = "flatly"),
                    tabPanel("Introduction",
@@ -112,8 +158,7 @@ ui <- navbarPage("DIG.df Exploration", theme = bs_theme(preset = "flatly"),
 
   
 server <- function(input, output) {
-  bs_themer()
-  
+
   #tab 1 raw dataset
   output$dataset <- DT::renderDT({
     DT::datatable(
