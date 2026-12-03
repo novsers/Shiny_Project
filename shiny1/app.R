@@ -60,6 +60,7 @@ DIG.df$FUNCTCLS <- factor(DIG.df$FUNCTCLS,
 
 
 #Now, we get started on the actual ui.
+#First, we work on the ui for the intro tab.
 
 ui <- navbarPage("DIG.df Exploration", theme = bs_theme(preset = "flatly"),
                    tabPanel("Introduction",
@@ -85,7 +86,9 @@ ui <- navbarPage("DIG.df Exploration", theme = bs_theme(preset = "flatly"),
       )
     ),
 
-  
+
+#Then, we work on the ui for the univariate analysis tab.
+
   tabPanel("Univariate Analysis",
            sidebarLayout(
              sidebarPanel(
@@ -113,6 +116,9 @@ ui <- navbarPage("DIG.df Exploration", theme = bs_theme(preset = "flatly"),
            )
   ),
   
+
+#And finally, the ui for the multivariate analysis tab:
+
   tabPanel("Multivariate Analysis",
            sidebarLayout(
              sidebarPanel(
@@ -152,7 +158,8 @@ ui <- navbarPage("DIG.df Exploration", theme = bs_theme(preset = "flatly"),
   )
   )
 
-  
+#Now we move on to the server
+
 server <- function(input, output) {
 
   #tab 1 raw dataset
@@ -595,5 +602,6 @@ server <- function(input, output) {
     
   }
 
+#and finally, connect the ui and server:
 shinyApp(ui, server)
 
