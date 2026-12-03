@@ -1,14 +1,7 @@
 
-# This is a Shiny web application. You can run the application by clicking
-# the 'Run App' button above.
-#
-# Find out more about building applications with Shiny here:
-#
-#    https://shiny.posit.co/
-#
-install.packages("shinydashboard")
-install.packages("shinythemes")
-install.packages("DT")
+#Hello, welcome.
+#Firstly, we'll get the packages we need, read in our data, and rename some levels.
+
 library(shinydashboard)
 library(shinythemes)
 library(DT)
@@ -17,7 +10,7 @@ library(shiny)
 library(plotly)
 library(bslib)
 library(tools)
- 
+
 DIG.df <- read.csv("DIG.csv")
 DIG.df$ID <- as.character(DIG.df$ID)
 
@@ -65,6 +58,8 @@ DIG.df$FUNCTCLS <- factor(DIG.df$FUNCTCLS,
                       levels = c(1, 2, 3, 4),
                       labels = c("Class 1", "Class 2", "Class 3", "Class 4"))
 
+
+#Now, we get started on the actual ui.
 
 ui <- navbarPage("DIG.df Exploration", theme = bs_theme(preset = "flatly"),
                    tabPanel("Introduction",
